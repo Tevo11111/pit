@@ -550,6 +550,13 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   // (agora pelo service worker) para ficar guardado ja nesta visita
   navigator.serviceWorker.ready.then(async () => {
     while (!api) await new Promise((r) => setTimeout(r, 1000));
+    if (!navigator.serviceWorker.controller) {
+      // o service worker assume a pagina logo depois de ativar
+      await new Promise((r) => {
+        navigator.serviceWorker.addEventListener("controllerchange", r, { once: true });
+        setTimeout(r, 10000);
+      });
+    }
     if (!navigator.serviceWorker.controller) return;
     const urls = performance.getEntriesByType("resource").map((e) => e.name)
       .filter((u) => u.includes("cdn.jsdelivr.net"));
