@@ -549,7 +549,9 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   // na primeira visita o Python chega antes do service worker: pede de novo
   // (agora pelo service worker) para ficar guardado ja nesta visita
   navigator.serviceWorker.ready.then(async () => {
+    window.pitWarm = "esperando o PiT";
     while (!api) await new Promise((r) => setTimeout(r, 1000));
+    window.pitWarm = "esperando o service worker";
     if (!navigator.serviceWorker.controller) {
       // o service worker assume a pagina logo depois de ativar
       await new Promise((r) => {
@@ -560,8 +562,10 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     if (!navigator.serviceWorker.controller) return;
     const urls = performance.getEntriesByType("resource").map((e) => e.name)
       .filter((u) => u.includes("cdn.jsdelivr.net"));
+    window.pitWarm = "guardando " + urls.length + " arquivos";
     for (const u of urls) { try { await fetch(u, { mode: u.endsWith(".js") ? "no-cors" : "cors" }); } catch (e) {} }
-  });
+    window.pitWarm = "pronto para offline";
+  }).catch((e) => { window.pitWarm = "erro: " + e; });
 }
 
 setMode("catalog");
