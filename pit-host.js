@@ -546,6 +546,15 @@ function loop(now = 0) {
 // offline: guarda o site e o Python no aparelho (precisa de HTTPS ou localhost)
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch((e) => console.warn("sem offline:", e));
+  // na primeira visita o Python chega antes do service worker: pede de novo
+  // (agora pelo service worker) para ficar guardado ja nesta visita
+  navigator.serviceWorker.ready.then(async () => {
+    while (!api) await new Promise((r) => setTimeout(r, 1000));
+    if (!navigator.serviceWorker.controller) return;
+    const urls = performance.getEntriesByType("resource").map((e) => e.name)
+      .filter((u) => u.includes("cdn.jsdelivr.net"));
+    for (const u of urls) { try { await fetch(u, { mode: u.endsWith(".js") ? "no-cors" : "cors" }); } catch (e) {} }
+  });
 }
 
 setMode("catalog");
