@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a2350">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PiT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --ink: #0d0d16; --indigo: #2a2350; --plum: #6b2453; --slate: #4c5366;
+    --silver: #a7afc0; --paper: #f4f1e6; --yellow: #f7d84a; --lavender: #8a76d8;
+    --green: #5fd35a; --red: #e63b4a; --sky: #3fa7f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--ink); color: var(--paper);
+    font-family: "Courier New", monospace; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                  env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center;
+           min-height: 0; position: relative; }
+  #screen { image-rendering: pixelated; image-rendering: crisp-edges; display: block;
+            background: #000; touch-action: none; }
+  #controls { flex: none; }
+  @media (orientation: portrait) {
+    #stage { align-items: flex-start; padding-top: 6px; }
+  }
+  /* teclado do PiT (pixel art, desenhado pelo proprio PiT) */
+  #keys { display: none; width: 100%; max-width: 720px; margin: 0 auto;
+          image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+  #app.kb .kb-dup { display: none; }
+  /* paisagem no celular: tela de um lado, teclado e botoes do outro */
+  @media (orientation: landscape) and (max-height: 600px) {
+    #app.kb { flex-direction: row; }
+    #app.kb #controls { width: 52%; display: flex; flex-direction: column;
+                        justify-content: center; }
+    #app.kb #stage { align-items: center; }
+  }
+  .row { display: flex; gap: 5px; padding: 5px; justify-content: center; flex-wrap: wrap; }
+  button.k {
+    font: bold 14px "Courier New", monospace; color: var(--paper);
+    background: var(--indigo); border: 2px solid var(--slate); border-radius: 0;
+    min-width: 40px; height: 40px; padding: 0 6px; touch-action: none;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  button.k:active, button.k.on { background: var(--lavender); color: var(--ink);
+                                 transform: translateY(2px); box-shadow: none; }
+  button.k.wide { min-width: 64px; }
+  button.k.hint { border-color: var(--yellow); animation: pulse 1s steps(2) infinite; }
+  @keyframes pulse { 50% { border-color: var(--slate); } }
+
+  /* controle de jogo */
+  #pad { display: none; justify-content: space-between; align-items: center;
+         padding: 10px 18px 16px; gap: 12px; }
+  #dpad { position: relative; width: 150px; height: 150px; touch-action: none; }
+  #dpad div { position: absolute; background: var(--slate); border: 3px solid var(--ink); }
+  #dpad .h { left: 0; top: 50px; width: 150px; height: 50px; }
+  #dpad .v { left: 50px; top: 0; width: 50px; height: 150px; }
+  #dpad .c { left: 53px; top: 53px; width: 44px; height: 44px; background: var(--indigo);
+             border: none; }
+  #dpad.l .h, #dpad.r .h, #dpad.u .v, #dpad.d .v { background: var(--silver); }
+  .ab { display: flex; gap: 14px; align-items: center; }
+  .ab button { width: 70px; height: 70px; border-radius: 50%; border: 3px solid var(--ink);
+               font: bold 22px "Courier New", monospace; color: var(--ink);
+               box-shadow: 0 4px 0 #000; touch-action: none; }
+  .ab button:active, .ab button.on { transform: translateY(3px); box-shadow: none; }
+  #bo { background: var(--yellow); margin-top: 34px; }
+  #bx { background: var(--red); color: var(--paper); margin-bottom: 34px; }
+  #pause { align-self: flex-end; }
+
+  /* paisagem: controle dos lados da tela */
+  @media (orientation: landscape) and (max-height: 600px) {
+    #app.game #pad { position: absolute; inset: 0; pointer-events: none; padding: 12px 20px; }
+    #app.game #pad > * { pointer-events: auto; }
+  }
+
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px;
+             align-items: center; justify-content: center; background: var(--indigo);
+             font-size: 18px; text-align: center; padding: 20px; z-index: 5; }
+  #loading img { width: 128px; height: 128px; image-rendering: pixelated; }
+  #bar { width: 220px; height: 14px; border: 3px solid var(--paper); }
+  #bar div { height: 100%; width: 0; background: var(--yellow); transition: width .2s; }
+  #kbd { position: fixed; left: -1000px; top: 0; width: 10px; height: 10px; opacity: 0;
+         font-size: 16px; }
+  #file { display: none; }
+</style>
+</head>
+<body>
+<div id="app" class="catalog">
+  <div id="stage"><canvas id="screen" width="256" height="256"></canvas></div>
+  <div id="controls">
+    <canvas id="keys" width="256" height="100"></canvas>
+    <div id="tools" class="row">
+      <button class="k kb-dup" data-key="Escape" title="esc">esc</button>
+      <button class="k" data-combo="ctrl+r" title="rodar">&#9654;</button>
+      <button class="k" data-combo="ctrl+s" title="salvar">salvar</button>
+      <button class="k" data-combo="ctrl+z" title="desfazer">&#8630;</button>
+      <button class="k" data-combo="ctrl+y" title="refazer">&#8631;</button>
+      <button class="k" id="kbdbtn" title="mostra/esconde o teclado do PiT">&#9000;</button>
+      <button class="k" id="rclick" title="botao direito do mouse">dir</button>
+      <button class="k kb-dup" data-key="Tab">tab</button>
+      <button class="k kb-dup" data-key="ArrowLeft">&#9664;</button>
+      <button class="k kb-dup" data-key="ArrowUp">&#9650;</button>
+      <button class="k kb-dup" data-key="ArrowDown">&#9660;</button>
+      <button class="k kb-dup" data-key="ArrowRight">&#9654;&#xFE0E;</button>
+      <button class="k" data-key="F1">?</button>
+    </div>
+    <div id="files" class="row">
+      <button class="k wide" id="importbtn">importar</button>
+      <button class="k wide" id="downloadbtn">baixar</button>
+      <button class="k wide" id="fsbtn">tela cheia</button>
+    </div>
+    <div id="pad">
+      <div id="dpad"><div class="h"></div><div class="v"></div><div class="c"></div></div>
+      <button class="k" id="pause" title="pausa (esc)">II</button>
+      <div class="ab"><button id="bo">Z</button><button id="bx">X</button></div>
+    </div>
+  </div>
+</div>
+<div id="loading">
+  <img src="icon-192.png" alt="">
+  <div id="msg">carregando o PiT...</div>
+  <div id="bar"><div></div></div>
+  <small>a primeira vez baixa o Python (~10 MB); depois funciona sem internet</small>
+</div>
+<textarea id="kbd" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<input type="file" id="file" accept=".png,.py">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="pit-host.js"></script>
+</body>
+</html>
