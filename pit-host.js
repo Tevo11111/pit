@@ -519,10 +519,18 @@ sys.path.insert(0, "/pit_bundle")
       if (document.hidden) py.FS.syncfs(false, () => {});
     });
     $("loading").style.display = "none";
+    try { sessionStorage.removeItem("pitRetry"); } catch (e) {}
     loop();
   } catch (err) {
     console.error(err);
     progress(100, "nao foi possivel iniciar o PiT: " + err);
+    // se uma versao nova do service worker assumir, tenta de novo sozinho
+    if ("serviceWorker" in navigator && !sessionStorage.getItem("pitRetry")) {
+      sessionStorage.setItem("pitRetry", "1");
+      navigator.serviceWorker.getRegistration().then((r) => r && r.update());
+      navigator.serviceWorker.addEventListener("controllerchange", () => location.reload());
+      setTimeout(() => location.reload(), 6000);
+    }
   }
 }
 
@@ -563,7 +571,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     const urls = performance.getEntriesByType("resource").map((e) => e.name)
       .filter((u) => u.includes("cdn.jsdelivr.net"));
     window.pitWarm = "guardando " + urls.length + " arquivos";
-    for (const u of urls) { try { await fetch(u, { mode: u.endsWith(".js") ? "no-cors" : "cors" }); } catch (e) {} }
+    for (const u of urls) { try { await fetch(u, { mode: "cors", credentials: "omit" }); } catch (e) {} }
     window.pitWarm = "pronto para offline";
   }).catch((e) => { window.pitWarm = "erro: " + e; });
 }
