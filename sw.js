@@ -1,6 +1,6 @@
 // Service worker do PiT: guarda o site e o Python no aparelho para
 // funcionar sem internet. So funciona em HTTPS (ou localhost).
-const VERSION = "pit-20261129225728";
+const VERSION = "pit-20261208012910";
 const PYTHON = "pit-python-v2";  // v2: a v1 podia guardar respostas "opacas" que quebram o Python
 const CORE = ["./", "index.html", "pit-host.js", "manifest.webmanifest",
               "icon-192.png", "icon-512.png", "pit_bundle.zip"];

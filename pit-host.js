@@ -239,6 +239,15 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 
 // ------------------------------------------------- controle na tela
+// toque longo no celular: sem menu do navegador (copiar imagem, baixar...)
+document.addEventListener("contextmenu", (e) => e.preventDefault(), { capture: true });
+document.addEventListener("selectstart", (e) => e.preventDefault());
+document.addEventListener("dragstart", (e) => e.preventDefault());
+// nos botoes do jogo o toque nao pode virar rolagem, zoom ou toque longo
+for (const el of [$("pad"), canvas, keysCanvas]) {
+  el.addEventListener("touchstart", (e) => { if (e.cancelable) e.preventDefault(); },
+                      { passive: false });
+}
 const dpad = $("dpad");
 let dirs = new Set();
 function setDirs(next) {
